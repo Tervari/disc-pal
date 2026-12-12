@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10221a">
+<meta name="description" content="Personal disc golf caddy notes with voice input.">
+<title>Disc Pal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#10221a;--card:#183226;--card2:#1f3d2f;--line:#2d5241;--text:#eef6f0;--muted:#a3c2b0;
+  --accent:#f4c542;--accent-ink:#1d1a0b;--ob:#ff7a6b;--land:#6fdc9a;--haz:#7cc4ff;--radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(16,34,26,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header h1{flex:1;margin:0;font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr{display:flex;align-items:center;gap:4px}
+.logo{font-size:24px;width:40px;text-align:center}
+.icon{display:inline-grid;place-items:center;min-width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--text);font-size:24px;text-decoration:none;cursor:pointer}
+.icon:active{background:var(--card2)}
+.small{color:var(--muted);font-size:14px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:12px 14px 90px}
+.sub{color:var(--muted);margin:4px 2px 14px}
+h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 2px 8px}
+h3 small{color:var(--accent);margin-left:6px}
+.list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:10px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);color:var(--text);text-decoration:none}
+.row b{display:block;font-size:17px}
+.row small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.row>div,.row .grow{flex:1;min-width:0;color:inherit;text-decoration:none}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.pill.on{background:var(--accent);color:var(--accent-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 18px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--text)}
+.btn.danger{background:transparent;border:1.5px solid var(--ob);color:var(--ob)}
+.btn:disabled{opacity:.45}
+.btn+.btn,.list+.btn{margin-top:8px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns .btn{margin:0}
+.empty{padding:16px;border:1.5px dashed var(--line);border-radius:var(--radius);color:var(--muted);margin-bottom:12px}
+.hint{color:var(--muted);font-size:14px;margin:10px 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;min-height:96px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);color:var(--text);text-decoration:none}
+.tile.has{border-color:var(--accent)}
+.tile .num{font-size:26px;font-weight:800;line-height:1}
+.tile small{color:var(--muted);font-size:12px;margin-top:6px}
+.tile em{font-style:normal;color:var(--accent);font-size:13px;font-weight:600;margin-top:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-top:12px}
+.stats label{margin:0}
+input,textarea,select{display:block;width:100%;margin-top:5px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+textarea{resize:none;min-height:50px;overflow:hidden}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:2px 14px 14px;margin-top:12px}
+.card input,.card textarea{background:var(--bg)}
+.card label.ob{color:var(--ob)} .card label.land{color:var(--land)} .card label.haz{color:var(--haz)}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;min-height:64px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(244,197,66,.18)}
+.mic:active{transform:scale(.99)}
+.log{display:flex;flex-direction:column;gap:8px}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.entry .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;color:var(--muted);font-size:13px}
+.entry .meta b{color:var(--accent)}
+.entry .res{color:var(--land);font-weight:700}
+.entry p{margin:4px 0 0}
+.x{margin-left:auto;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;padding:0 6px}
+.holenav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.holenav .btn{margin:0}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.panel{width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));animation:up .18s ease-out}
+.panel h2{margin:0 0 6px;font-size:20px}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.quote{background:var(--card);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;margin:8px 0;font-style:italic}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:500;margin-top:16px}
+.check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}
+.btn.live{background:var(--ob);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.75}}
+.add{display:grid;gap:8px;margin-bottom:14px}
+.add input{margin:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;z-index:30;max-width:90vw;padding:12px 16px;border-radius:12px;background:#f5f8f6;color:#10221a;font-weight:600;transition:.2s;pointer-events:none;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="app"></main>
+<div id="sheet" class="sheet" hidden></div>
+<div id="toast" role="status"></div>
+<datalist id="discs"></datalist>
+<script>
+'use strict';
+/* ---------- storage ---------- */
+const KEY='discpal.v1';
+const $=s=>document.querySelector(s);
+const app=$('#app'),hdr=$('#hdr');
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const SEED=[
+  {name:"Ol' Colony",area:'Tuscaloosa County',q:"Ol' Colony disc golf Tuscaloosa AL"},
+  {name:'Bowers Park',area:'Tuscaloosa County',q:'Bowers Park disc golf Tuscaloosa AL'},
+  {name:'Robert Cardinal (The Hangar)',area:'Tuscaloosa County',q:'Robert Cardinal Airport Recreation Area disc golf Tuscaloosa AL'},
+  {name:'Palmore Park',area:'Tuscaloosa County',q:'Palmore Park disc golf Tuscaloosa County AL'}
+];
+const fresh=()=>({v:1,player:'',bag:[],courses:SEED.map(c=>({id:uid(),...c,layouts:[]}))});
+function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+let db=load()||fresh();
+let storageOK=true,saveT=0;
+function save(){
+  clearTimeout(saveT);
+  try{localStorage.setItem(KEY,JSON.stringify(db))}
+  catch(e){if(storageOK)toast('This browser is not keeping your notes. Use Backup in settings.');storageOK=false}
+}
+save();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+const newHole=n=>({n,par:'',dist:'',pos:'',disc:'',line:'',ob:'',landing:'',hazards:'',notes:'',log:[]});
+const newLayout=(name,count)=>({id:uid(),name,active:false,updated:Date.now(),holes:Array.from({length:count},(_,i)=>newHole(i+1))});
+const C=id=>db.courses.find(c=>c.id===id);
+const L=(c,id)=>c?c.layouts.find(l=>l.id===id):null;
+const hasNotes=h=>!!(h.disc||h.line||h.ob||h.landing||h.hazards||h.notes||h.log.length);
+function touch(l,now){l.updated=Date.now();clearTimeout(saveT);if(now)save();else saveT=setTimeout(save,400)}
+const fmtDate=t=>t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'';
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)}
+
+/* ---------- disc names ---------- */
+const MOLDS=['Aviar','Pig','Rhyno','Wombat3','Gator','Gator3','Toro','Roc','Roc3','Mako3','Leopard','Leopard3','Teebird','Teebird3','Thunderbird','Firebird','Destroyer','Wraith','Valkyrie','Shryke','Sidewinder','Roadrunner','Boss','Katana','Beast','Orc','Charger','Corvette','Mamba','Tern','Eagle','Buzzz','Zone','Luna','Challenger','Fierce','Avenger','Stalker','Hornet','Wasp','Heat','Undertaker','Zeus','Nuke','Force','Thrasher','Machete','Raptor','Anax','Scorch','Athena','Comet','Meteor','Predator','Drone','Passion','Crank','Surge','Vulture','Judge','Warden','Deputy','Suspect','Truth','Escape','Felon','Sheriff','Trespass','Raider','Getaway','Evidence','Renegade','Defender','Maverick','Enforcer','Pure','Mercy','Compass','Fuse','Saint','River','Diamond','Ballista','Grace','Explorer','Gauntlet','Harp','Shield','Warship','Stag','Hatchet','Underworld','Sword','Destiny','Envy','Proxy','Hex','Volt','Tesla','Photon','Wave','Crave','Insanity','Inertia','Watt','Atom','Glitch','Paradox','Pyro','Tangent','Servo','Octane','Berg','Reko','Kaxe','Grym','Stal','Falk','Rask','Essence','Instinct','Method','Logic','Link'];
+const COMMON=new Set(['pig','gator','toro','boss','beast','charger','eagle','zone','luna','challenger','fierce','avenger','stalker','heat','force','raptor','scorch','comet','meteor','predator','drone','passion','crank','surge','vulture','judge','warden','deputy','suspect','truth','escape','felon','sheriff','trespass','raider','getaway','evidence','renegade','defender','maverick','enforcer','pure','mercy','compass','fuse','saint','river','diamond','grace','explorer','gauntlet','harp','shield','stag','hatchet','sword','destiny','envy','proxy','hex','volt','wave','crave','insanity','inertia','watt','atom','glitch','paradox','tangent','essence','instinct','method','logic','link','mamba','tern','corvette']);
+const CUES=new Set(['threw','throw','throwing','thrown','use','used','using','with','my','a','an','the','grab','grabbed','pull','pulled','putt','putted','drove','try','tried','bag','disc']);
+function allDiscs(){const s=new Set(db.bag.map(d=>d.name));MOLDS.forEach(m=>s.add(m));return [...s]}
+function refreshDatalist(){$('#discs').innerHTML=allDiscs().map(d=>`<option value="${esc(d)}">`).join('')}
+
+/* ---------- voice parsing ---------- */
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+function digitize(t){
+  return t.replace(/\btwenty[\s-](one|two|three|four|five|six|seven|eight|nine)\b/gi,(_,w)=>20+NUMW[w.toLowerCase()])
+          .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/gi,w=>NUMW[w.toLowerCase()]);
+}
+const norm=s=>' '+s.toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/([a-z])\1+/g,'$1').replace(/\s+/g,' ').trim()+' ';
+function findDisc(text){
+  const T=norm(digitize(text)),T2=T.replace(/ /g,'');
+  let best=null;
+  const take=(name,i,len)=>{if(!best||i<best.i||(i===best.i&&len>best.len))best={name,i,len}};
+  for(const name of allDiscs()){
+    const n=norm(name).trim();if(!n)continue;
+    const common=COMMON.has(n);
+    for(const v of new Set([n,n.replace(/([a-z])(\d)/g,'$1 $2')])){
+      let i=T.indexOf(' '+v+' ');
+      while(i>=0){
+        const before=T.slice(0,i).trim().split(' ').pop();
+        if(!common||CUES.has(before)){take(name,i,v.length);break}
+        i=T.indexOf(' '+v+' ',i+1);
+      }
+    }
+    if(!common&&n.length>=6){const j=T2.indexOf(n.replace(/ /g,''));if(j>=0&&!best)take(name,9999+j,n.length)}
+  }
+  return best?best.name:'';
+}
+const SHOTS=[['hyzer flip','hyzer flip'],['anhyzer','anhyzer'],['an hyzer','anhyzer'],['anheiser','anhyzer'],['an heiser','anhyzer'],['hyzer','hyzer'],['heiser','hyzer'],['hyser','hyzer'],['forehand','forehand'],['flick','forehand'],['sidearm','forehand'],['backhand','backhand'],['roller','roller'],['tomahawk','tomahawk'],['thumber','thumber'],['turnover','turnover'],['standstill','standstill'],['upshot','upshot'],['approach','approach'],['putt','putt'],['flat','flat']];
+const NOTSHOT=/^\s+(spot|ground|area|part|section|top|field)\b/i;
+const SHOTRX=new RegExp('\\b('+SHOTS.map(s=>s[0].replace(/ /g,'\\s')).join('|')+')\\b','gi');
+function findShot(t){
+  const out=[];
+  for(const m of t.matchAll(SHOTRX)){if(m[1].toLowerCase()==='flat'&&NOTSHOT.test(t.slice(m.index+4)))continue;const k=SHOTS.find(s=>s[0]===m[1].toLowerCase().replace(/\s+/g,' '));if(k&&!out.includes(k[1]))out.push(k[1])}
+  return out.slice(0,2).join(' ');
+}
+function findResult(t,disc){
+  const s=t.toLowerCase();
+  if(/\b(ace|aced|hole in 1)\b/.test(s))return 'Ace';
+  if(/\beagle\b/.test(s)&&disc.toLowerCase()!=='eagle')return 'Eagle';
+  if(/\bbirdie[ds]?\b/.test(s))return 'Birdie';
+  if(/\btriple( bogey)?\b/.test(s))return 'Triple bogey';
+  if(/\b(double bogey|a double)\b/.test(s))return 'Double bogey';
+  if(/\bbogey(ed)?\b/.test(s))return 'Bogey';
+  if(/\b(made|got|took|for|saved|easy|tap in|a)\s+par\b(?!\s*\d)|\bparred\b/.test(s))return 'Par';
+  return '';
+}
+const OBRX=/(^|\s)(o\.?\s?b\.?|out of bounds)(?=[\s.,]|$)/i;
+const LANDRX=/\b(land|lands|landing|park|parked|aim|aiming|target|lay ?up|bail ?out|stay|keep it|safe (spot|side|play)|leave it)\b/i;
+const HAZRX=/\b(trees?|creek|water|pond|lake|gap|wall|mando|hill|drop ?off|ditch|fence|road|bush(es)?|brush|thick|tunnel|ceiling|wind|roots?|rocks?|slope|downhill|uphill|blind)\b/i;
+const FILLER=new Set('i a an the my with threw throw throwing thrown used use it on for got made was is and so to just hole number then also um uh like of this that me'.split(' '));
+function splitClauses(text){
+  const t=(' '+text+' ').replace(/\s+(?=(o\.?\s?b\.?|out of bounds|i threw|threw|throwing|land|landing|aim|aiming|watch out|avoid|be careful|careful|next time|note|park it|lay up|layup|made|got|took|stay|keep it)(?=[\s.,]|$))/gi,' | ');
+  return t.split(/[.;!?,|]+|\s(?:and then|then|but)\s/i).map(s=>s.trim().replace(/^(and|so|also)\s+/i,'')).filter(Boolean);
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function parse(text){
+  const d=digitize(text);
+  const out={hole:null,par:'',dist:'',disc:'',shot:'',result:'',ob:[],landing:[],hazards:[],notes:[]};
+  let m=d.match(/\bhole\s*(?:number\s*|#\s*)?(\d{1,2})\b/i);if(m)out.hole=+m[1];
+  m=d.match(/\bpar\s*(?:is\s*)?(\d)\b/i);if(m&&+m[1]>=2&&+m[1]<=7)out.par=m[1];
+  m=d.match(/\b(\d{2,4})\s*(?:feet|foot|ft|footer)\b/i);if(m)out.dist=m[1];
+  out.disc=findDisc(text);out.shot=findShot(text);out.result=findResult(d,out.disc);
+  const discWords=out.disc?norm(out.disc).trim().split(' '):[];
+  for(const cl of splitClauses(text)){
+    const c=cap(cl);
+    if(OBRX.test(cl)){out.ob.push(c);continue}
+    if(LANDRX.test(cl)){out.landing.push(c);continue}
+    if(HAZRX.test(cl)){out.hazards.push(c);continue}
+    const rest=norm(digitize(cl)).replace(SHOTRX,' ').replace(/\b(hole|par)\s*\d+\b/g,' ').replace(/\b\d+\s*(feet|foot|ft|footer)\b/g,' ')
+      .replace(/\b(ace|birdie|bogey|eagle|parred|double|triple)\b/g,' ').trim().split(' ')
+      .filter(w=>w.length>1&&!FILLER.has(w)&&!discWords.includes(w)&&!/^\d+$/.test(w));
+    if(rest.length>=3)out.notes.push(c);
+  }
+  out.ob=out.ob.join('. ');out.landing=out.landing.join('. ');out.hazards=out.hazards.join('. ');out.notes=out.notes.join('. ');
+  return out;
+}
+
+/* ---------- speech ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+function startListening(vt,vm){
+  try{
+    rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+    const base=vt.value.trim();
+    rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;s=s.trim();vt.value=base?base+(/[.!?]$/.test(base)?' ':'. ')+s:s};
+    rec.onerror=e=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Mic is blocked. Allow microphone for this site in Chrome.');
+      else if(e.error==='no-speech')toast("Didn't catch that. Tap Talk and try again.");
+      else if(e.error==='network')toast('Voice needs signal. Use the keyboard mic or type it.');
+    };
+    rec.onend=()=>{listening=false;if(vm.isConnected){vm.textContent=vt.value?'🎤 Add more':'🎤 Talk';vm.classList.remove('live')}};
+    rec.start();listening=true;vm.textContent='■ Stop';vm.classList.add('live');
+  }catch(err){listening=false;toast('Could not start the mic.')}
+}
+function stopListening(){if(rec&&listening){try{rec.stop()}catch(e){}}listening=false}
+
+/* ---------- sheets & forms ---------- */
+function openSheet(html){const s=$('#sheet');s.innerHTML=`<div class="panel">${html}</div>`;s.hidden=false;s.onclick=e=>{if(e.target===s)closeSheet()}}
+function closeSheet(){stopListening();const s=$('#sheet');s.hidden=true;s.innerHTML=''}
+function form(title,fields,onSave,extra=''){
+  openSheet(`<h2>${esc(title)}</h2>${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" value="${esc(f.value??'')}" ${f.num?'type="number" inputmode="numeric" min="1" max="36"':''} ${f.ph?`placeholder="${esc(f.ph)}"`:''}></label>`).join('')}${extra}
+  <div class="btns"><button class="btn ghost" data-act="closeSheet">Cancel</button><button class="btn" id="fsave">Save</button></div>`);
+  $('#fsave').onclick=()=>{const v={};fields.forEach(f=>v[f.name]=$(`#sheet [name="${f.name}"]`).value.trim());if(onSave(v)!==false)closeSheet()};
+}
+
+/* ---------- views ---------- */
+let cur=null;
+function header(title,back,right=''){
+  hdr.innerHTML=`${back?`<a class="icon" href="${back}" aria-label="Back">‹</a>`:'<span class="logo">🥏</span>'}<h1>${esc(title)}</h1><div class="hr">${right}</div>`;
+}
+function viewHome(){
+  header('Disc Pal','',`<a class="icon" href="#/bag" aria-label="My bag">🎒</a><a class="icon" href="#/settings" aria-label="Settings">⚙</a>`);
+  app.innerHTML=`<p class="sub">${db.player?esc(db.player)+"'s course notes":'Your personal course notes'}</p>
+  <div class="list">${db.courses.map(c=>{
+    const a=c.layouts.find(l=>l.active)||c.layouts[0];
+    const n=c.layouts.reduce((s,l)=>s+l.holes.filter(hasNotes).length,0);
+    return `<a class="row" href="#/c/${c.id}"><div><b>${esc(c.name)}</b><small>${esc(c.area||'')}${a?` · ${esc(a.name)} · ${a.holes.length} holes`:' · no layout yet'}</small></div><span class="pill">${n} noted</span></a>`}).join('')}</div>
+  <button class="btn ghost" data-act="addCourse">+ Add a course</button>`;
+}
+function viewCourse(c){
+  header(c.name,'#/',`<button class="icon" data-act="editCourse" data-c="${c.id}" aria-label="Edit course">✎</button>`);
+  const maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.q||c.name);
+  app.innerHTML=`<p class="sub">${esc(c.area||'')} · <a href="${maps}" target="_blank" rel="noopener">Directions</a></p>
+  <h3>Layouts</h3>
+  ${c.layouts.length?`<div class="list">${c.layouts.map(l=>`<div class="row"><a class="grow" href="#/l/${c.id}/${l.id}"><b>${esc(l.name)} ${l.active?'<span class="pill on">Active</span>':''}</b><small>${l.holes.length} holes · ${l.holes.filter(hasNotes).length} with notes · updated ${fmtDate(l.updated)}</small></a><button class="icon" data-act="layoutMenu" data-c="${c.id}" data-l="${l.id}" aria-label="Layout options">⋯</button></div>`).join('')}</div>`
+  :`<div class="empty">No layouts yet. Add the one that's in right now, like "Main", "Long tees" or "Winter", and set the hole count.</div>`}
+  <button class="btn" data-act="addLayout" data-c="${c.id}">+ Add layout</button>
+  <p class="hint">When the course changes its layout, tap ⋯ → Copy. You get a new layout with your old notes, then you fix only the holes that changed.</p>`;
+}
+function viewLayout(c,l){
+  header(l.name,'#/c/'+c.id,`<button class="icon" data-act="layoutMenu" data-c="${c.id}" data-l="${l.id}" aria-label="Layout options">⋯</button>`);
+  app.innerHTML=`<p class="sub">${esc(c.name)} · ${l.holes.length} holes${l.active?' · active layout':''}</p>
+  <div class="grid">${l.holes.map(h=>`<a class="tile ${hasNotes(h)?'has':''}" href="#/h/${c.id}/${l.id}/${h.n}"><span class="num">${h.n}</span><small>${[h.par&&'Par '+esc(h.par),h.dist&&esc(h.dist)+' ft'].filter(Boolean).join(' · ')||'&nbsp;'}</small><em>${esc(h.disc)||'&nbsp;'}</em></a>`).join('')}</div>`;
+}
+function viewHole(c,l,n){
+  const h=l.holes[n-1];cur={c,l,n};
+  const base=`#/h/${c.id}/${l.id}/`;
+  header('Hole '+n,`#/l/${c.id}/${l.id}`,`<span class="small">${esc(c.name)} · ${esc(l.name)}</span>`);
+  const st=(k,lab,mode,ph='')=>`<label>${lab}<input data-f="${k}" value="${esc(h[k])}" inputmode="${mode}" ${ph?`placeholder="${ph}"`:''}></label>`;
+  const ta=(k,lab,cls='')=>`<label class="${cls}">${lab}<textarea data-f="${k}" rows="1">${esc(h[k])}</textarea></label>`;
+  app.innerHTML=`<div class="stats">${st('par','Par','numeric')}${st('dist','Feet','numeric')}${st('pos','Tee / pin','text','Long tee, pin B')}</div>
+  <button class="mic" data-act="voice">🎤 <span>Talk to your caddy</span></button>
+  <div class="card">
+    <label>Go-to disc<input data-f="disc" list="discs" value="${esc(h.disc)}" autocomplete="off"></label>
+    ${ta('line','Line / shot')}${ta('ob','OB','ob')}${ta('landing','Landing zones','land')}${ta('hazards','Trouble','haz')}${ta('notes','Notes')}
+  </div>
+  <h3>History <small>${h.log.length||''}</small></h3>
+  ${h.log.length?`<div class="log">${h.log.slice().reverse().map(e=>`<div class="entry"><div class="meta">${fmtDate(e.t)}${e.disc?` · <b>${esc(e.disc)}</b>`:''}${e.shot?` · ${esc(e.shot)}`:''}${e.result?` · <span class="res">${esc(e.result)}</span>`:''}<button class="x" data-act="delLog" data-t="${e.t}" aria-label="Delete entry">×</button></div><p>${esc(e.text)}</p></div>`).join('')}</div>`
+  :'<div class="empty">Voice notes you save land here, so next round you can see what you threw last time.</div>'}
+  <nav class="holenav">${n>1?`<a class="btn ghost" href="${base}${n-1}">‹ Hole ${n-1}</a>`:'<span></span>'}${n<l.holes.length?`<a class="btn ghost" href="${base}${n+1}">Hole ${n+1} ›</a>`:`<a class="btn ghost" href="#/l/${c.id}/${l.id}">Done</a>`}</nav>`;
+  app.querySelectorAll('[data-f]').forEach(el=>{
+    if(el.tagName==='TEXTAREA')grow(el);
+    el.addEventListener('input',()=>{h[el.dataset.f]=el.value;if(el.tagName==='TEXTAREA')grow(el);touch(l)});
+  });
+}
+const grow=el=>{el.style.height='auto';el.style.height=el.scrollHeight+3+'px'};
+function viewBag(){
+  header('My bag','#/');
+  app.innerHTML=`<p class="sub">Add the discs you carry. The caddy listens for these names when you talk, along with a list of popular molds.</p>
+  <div class="add"><input id="nd" list="discs" placeholder="Disc name, e.g. Buzzz" autocomplete="off"><input id="ndn" placeholder="Plastic, weight, how it flies (optional)"><button class="btn" data-act="addDisc">Add to bag</button></div>
+  <div class="list">${db.bag.map((d,i)=>`<div class="row"><div><b>${esc(d.name)}</b>${d.note?`<small>${esc(d.note)}</small>`:''}</div><button class="icon" data-act="delDisc" data-i="${i}" aria-label="Remove ${esc(d.name)}">×</button></div>`).join('')||'<div class="empty">No discs yet.</div>'}</div>`;
+}
+function viewSettings(){
+  header('Settings','#/');
+  app.innerHTML=`<label>Your name<input id="pn" value="${esc(db.player)}" placeholder="Shown on the home screen"></label>
+  <h3>Backup</h3>
+  <p class="hint">Your notes live only on this phone. Save a backup now and then, or to move your notes to a new phone.</p>
+  <button class="btn" data-act="exportData">Save backup file</button>
+  <button class="btn ghost" data-act="importData">Restore from backup</button>
+  <input type="file" id="imp" accept="application/json,.json" hidden>
+  <h3>Voice</h3>
+  <p class="hint">${SR?'Voice works here. The first time you tap Talk, Chrome asks to use the mic: choose Allow. Voice needs cell signal. With no signal, use the mic on your keyboard or type.':"This browser has no built-in voice typing. Open the app in Chrome, or use your keyboard's mic button."}</p>
+  <h3>Danger zone</h3>
+  <button class="btn danger" data-act="resetAll">Erase all notes on this phone</button>`;
+  $('#pn').oninput=e=>{db.player=e.target.value.trim();clearTimeout(saveT);saveT=setTimeout(save,400)};
+  $('#imp').onchange=e=>{
+    const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.courses))throw 0;
+      if(confirm('Replace everything on this phone with this backup?')){db=d;db.bag=db.bag||[];save();toast('Backup restored');location.hash='#/'}}
+      catch(err){toast("That file isn't a Disc Pal backup.")}};
+    r.readAsText(f);
+  };
+}
+
+/* ---------- voice sheet ---------- */
+function voiceSheet(prefill=''){
+  openSheet(`<h2>Caddy note · Hole ${cur.n}</h2>
+  <p class="hint">Talk like you'd tell a caddy: "Hole 4, threw my Buzzz on a hyzer, OB left past the creek, land short right of the basket."</p>
+  <textarea id="vt" rows="4" placeholder="Tap Talk, or type here">${esc(prefill)}</textarea>
+  <div class="btns"><button class="btn ghost" id="vmic" ${SR?'':'disabled'}>${SR?(prefill?'🎤 Add more':'🎤 Talk'):'🎤 Not in this browser'}</button><button class="btn" id="vnext">Sort it ›</button></div>`);
+  const vt=$('#vt'),vm=$('#vmic');grow(vt);vt.addEventListener('input',()=>grow(vt));
+  vm.onclick=()=>listening?stopListening():startListening(vt,vm);
+  $('#vnext').onclick=()=>{const t=vt.value.trim();if(!t){toast('Say or type something first');return}review(t)};
+  if(SR&&!prefill)startListening(vt,vm);
+}
+function review(text){
+  stopListening();
+  const p=parse(text),{c,l}=cur;
+  const n=p.hole&&p.hole<=l.holes.length?p.hole:cur.n,h=l.holes[n-1];
+  const rf=(k,lab,v,attr='')=>`<label>${lab}<input name="${k}" value="${esc(v)}" ${attr}></label>`;
+  const ra=(k,lab,v,cls='')=>`<label class="${cls}">${lab}<textarea name="${k}" rows="1">${esc(v)}</textarea></label>`;
+  openSheet(`<h2>Here's what I heard</h2>
+  <p class="quote">"${esc(text)}"</p>
+  <label>Save to hole<select id="rh">${l.holes.map(x=>`<option value="${x.n}" ${x.n===n?'selected':''}>Hole ${x.n}</option>`).join('')}</select></label>
+  <div class="two">${rf('disc','Disc',p.disc,'list="discs" autocomplete="off"')}${rf('shot','Shot',p.shot)}</div>
+  <div class="two">${rf('result','Score',p.result)}${rf('par','Par',p.par,'inputmode="numeric"')}</div>
+  ${rf('dist','Distance (ft)',p.dist,'inputmode="numeric"')}
+  <div class="card">${ra('ob','OB',p.ob,'ob')}${ra('landing','Landing zones',p.landing,'land')}${ra('hazards','Trouble',p.hazards,'haz')}${ra('notes','Notes',p.notes)}</div>
+  <label class="check"><input type="checkbox" id="rgo" ${!h.disc?'checked':''}> Make this disc and shot my go-to for this hole</label>
+  <div class="btns"><button class="btn ghost" id="rback">‹ Back</button><button class="btn" id="rsave">Save to hole</button></div>`);
+  $('#sheet').querySelectorAll('textarea').forEach(el=>{grow(el);el.addEventListener('input',()=>grow(el))});
+  $('#rback').onclick=()=>voiceSheet(text);
+  $('#rsave').onclick=()=>{
+    const g=k=>$(`#sheet [name="${k}"]`).value.trim();
+    const hn=+$('#rh').value,H=l.holes[hn-1];
+    const add=(k,v)=>{if(v&&!H[k].includes(v))H[k]=H[k]?H[k]+'\n'+v:v};
+    ['ob','landing','hazards','notes'].forEach(k=>add(k,g(k)));
+    if(g('par'))H.par=g('par');if(g('dist'))H.dist=g('dist');
+    if($('#rgo').checked){if(g('disc'))H.disc=g('disc');if(g('shot'))H.line=g('shot')}
+    H.log.push({t:Date.now(),text,disc:g('disc'),shot:g('shot'),result:g('result')});
+    touch(l,true);closeSheet();toast('Saved to hole '+hn);
+    if(hn!==cur.n)location.hash=`#/h/${c.id}/${l.id}/${hn}`;else render();
+  };
+}
+
+/* ---------- actions ---------- */
+const ACT={
+  closeSheet,
+  voice:()=>voiceSheet(),
+  addCourse:()=>form('Add a course',[{name:'name',label:'Course name'},{name:'area',label:'Area or county',value:'Tuscaloosa County'}],v=>{
+    if(!v.name){toast('Give it a name');return false}
+    const c={id:uid(),name:v.name,area:v.area,q:`${v.name} disc golf ${v.area} AL`,layouts:[]};db.courses.push(c);save();location.hash='#/c/'+c.id}),
+  editCourse:d=>{const c=C(d.c);form('Edit course',[{name:'name',label:'Course name',value:c.name},{name:'area',label:'Area or county',value:c.area}],v=>{
+      if(!v.name){toast('Give it a name');return false}c.name=v.name;c.area=v.area;save();render()},
+    `<button class="btn danger" style="margin-top:16px" data-act="delCourse" data-c="${c.id}">Delete this course</button>`)},
+  delCourse:d=>{const c=C(d.c);if(!confirm(`Delete ${c.name} and all its notes?`))return;db.courses=db.courses.filter(x=>x!==c);save();closeSheet();location.hash='#/'},
+  addLayout:d=>{const c=C(d.c);form('Add layout',[{name:'name',label:'Layout name',value:c.layouts.length?'':'Main',ph:'Main, Long tees, Winter…'},{name:'holes',label:'Number of holes',value:18,num:true}],v=>{
+      const k=Math.round(+v.holes);if(!v.name||!(k>=1&&k<=36)){toast('Name it and pick 1 to 36 holes');return false}
+      const l=newLayout(v.name,k);if(!c.layouts.length)l.active=true;c.layouts.push(l);save();location.hash=`#/l/${c.id}/${l.id}`})},
+  layoutMenu:d=>{const c=C(d.c),l=L(c,d.l);openSheet(`<h2>${esc(l.name)}</h2><p class="hint">${esc(c.name)} · ${l.holes.length} holes</p>
+    ${l.active?'':`<button class="btn" data-act="setActive" data-c="${c.id}" data-l="${l.id}">Make this the active layout</button>`}
+    <button class="btn ghost" data-act="copyLayout" data-c="${c.id}" data-l="${l.id}">Copy (when the course changes)</button>
+    <button class="btn ghost" data-act="editLayout" data-c="${c.id}" data-l="${l.id}">Rename or change hole count</button>
+    <button class="btn danger" data-act="delLayout" data-c="${c.id}" data-l="${l.id}">Delete layout</button>`)},
+  setActive:d=>{const c=C(d.c);c.layouts.forEach(x=>x.active=x.id===d.l);save();closeSheet();render();toast('Active layout set')},
+  copyLayout:d=>{const c=C(d.c),l=L(c,d.l);form('Copy layout',[{name:'name',label:'New layout name',value:l.name+' (new)'}],v=>{
+      if(!v.name){toast('Name it');return false}
+      const nl={...newLayout(v.name,0),holes:l.holes.map(h=>({...h,log:[]}))};
+      c.layouts.forEach(x=>x.active=false);nl.active=true;c.layouts.push(nl);save();location.hash=`#/l/${c.id}/${nl.id}`;
+      setTimeout(()=>toast('Copied with your notes. Fix the holes that changed.'),50)},
+    `<p class="hint">Your caddy notes carry over and the new layout becomes active. History stays with the old layout.</p>`)},
+  editLayout:d=>{const c=C(d.c),l=L(c,d.l);form('Edit layout',[{name:'name',label:'Layout name',value:l.name},{name:'holes',label:'Number of holes',value:l.holes.length,num:true}],v=>{
+      const k=Math.round(+v.holes);if(!v.name||!(k>=1&&k<=36)){toast('Name it and pick 1 to 36 holes');return false}
+      if(k<l.holes.length&&l.holes.slice(k).some(hasNotes)&&!confirm(`Holes ${k+1}–${l.holes.length} have notes. Remove them?`))return false;
+      l.name=v.name;l.holes=l.holes.slice(0,k);while(l.holes.length<k)l.holes.push(newHole(l.holes.length+1));touch(l,true);render()})},
+  delLayout:d=>{const c=C(d.c),l=L(c,d.l);if(!confirm(`Delete layout "${l.name}" and its notes?`))return;
+    c.layouts=c.layouts.filter(x=>x!==l);if(l.active&&c.layouts[0])c.layouts[0].active=true;save();closeSheet();location.hash='#/c/'+c.id},
+  delLog:d=>{if(!confirm('Delete this note from history?'))return;const h=cur.l.holes[cur.n-1];h.log=h.log.filter(e=>String(e.t)!==d.t);touch(cur.l,true);render()},
+  addDisc:()=>{const name=$('#nd').value.trim();if(!name){toast('Type a disc name');return}
+    db.bag.push({name,note:$('#ndn').value.trim()});save();refreshDatalist();render()},
+  delDisc:d=>{db.bag.splice(+d.i,1);save();refreshDatalist();render()},
+  exportData:()=>{save();const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
+    a.download=`disc-pal-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove()},
+  importData:()=>$('#imp').click(),
+  resetAll:()=>{if(confirm('Erase every course note on this phone? This cannot be undone.')&&confirm('Really erase everything?')){db=fresh();save();location.hash='#/';render()}}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
+
+/* ---------- router ---------- */
+function render(){
+  stopListening();closeSheet();refreshDatalist();
+  const p=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+  window.scrollTo(0,0);
+  if(p[0]==='c'&&C(p[1]))return viewCourse(C(p[1]));
+  if(p[0]==='l'){const c=C(p[1]),l=L(c,p[2]);if(l)return viewLayout(c,l)}
+  if(p[0]==='h'){const c=C(p[1]),l=L(c,p[2]),n=+p[3];if(l&&l.holes[n-1])return viewHole(c,l,n)}
+  if(p[0]==='bag')return viewBag();
+  if(p[0]==='settings')return viewSettings();
+  viewHome();
+}
+window.addEventListener('hashchange',render);
+render();
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
