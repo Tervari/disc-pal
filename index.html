@@ -34,6 +34,10 @@ h3 small{color:var(--accent);margin-left:6px}
 .row small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
 .row>div,.row .grow{flex:1;min-width:0;color:inherit;text-decoration:none}
 .pill{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:middle}
+.row.course{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row.course small{color:rgba(3,22,10,.75)}
+.row.course .pill{background:rgba(0,0,0,.16);color:var(--accent-ink)}
+.row.course:active{filter:brightness(.92)}
 .pill.on{background:var(--accent);color:var(--accent-ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 18px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;width:100%}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--text)}
@@ -252,7 +256,7 @@ function viewHome(){
   <div class="list">${db.courses.map(c=>{
     const a=c.layouts.find(l=>l.active)||c.layouts[0];
     const n=c.layouts.reduce((s,l)=>s+l.holes.filter(hasNotes).length,0);
-    return `<a class="row" href="#/c/${c.id}"><div><b>${esc(c.name)}</b><small>${esc(c.area||'')}${a?` · ${esc(a.name)} · ${a.holes.length} holes`:' · no layout yet'}</small></div><span class="pill">${n} noted</span></a>`}).join('')}</div>
+    return `<a class="row course" href="#/c/${c.id}"><div><b>${esc(c.name)}</b><small>${esc(c.area||'')}${a?` · ${esc(a.name)} · ${a.holes.length} holes`:' · no layout yet'}</small></div><span class="pill">${n} noted</span></a>`}).join('')}</div>
   <button class="btn ghost" data-act="addCourse">+ Add a course</button>`;
 }
 function viewCourse(c){
