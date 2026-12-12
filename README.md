@@ -26,3 +26,10 @@ Logos, app icon and design tokens live in `brand/` (see `brand/README.md` for th
 - `brand/`: Disc Pal logos, symbol, app tile and theme tokens
 - `manifest.json`, `icon-*.png`, `apple-touch-icon.png`: lets you install it to the home screen
 - `sw.js`: offline cache
+
+## Project documents
+- [PRODUCT.md](PRODUCT.md): vision, users, features, open questions
+- [ARCHITECTURE.md](ARCHITECTURE.md): stack, data schema, decision log, known limits
+- [BRAND.md](BRAND.md): logos, colors, type, UI standards
+- [ROADMAP.md](ROADMAP.md): done, now, next, technical debt
+- [CLAUDE.md](CLAUDE.md): working rules for Claude and Claude Code
