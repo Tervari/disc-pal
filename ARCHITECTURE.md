@@ -22,6 +22,7 @@ A static, installable web app (PWA) with no backend and no build step. Hosted on
 ```
 index.html              Entire app: styles, markup shell, script
 sw.js                   Offline cache (bump CACHE on every deploy)
+tests/                  Node unit tests (node --test): app.js loader, parser and storage tests, parser-phrases.json
 manifest.json           Install metadata and icons
 icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 brand/                  Logos, symbol, app tile SVGs, theme tokens, original brand handoff
@@ -29,7 +30,9 @@ PRODUCT.md  ARCHITECTURE.md  BRAND.md  ROADMAP.md  CLAUDE.md  README.md
 ```
 
 ## Inside index.html
-- **Storage:** `KEY = 'discpal.v1'`. `load()` and `save()` wrap localStorage in try/catch. Edits save after a 400 ms pause, and everything saves when the app goes to the background.
+- **Storage:** `KEY = 'discpal.v1'` (never renamed; the data version lives in `v`). `load()` and `save()` wrap localStorage in try/catch. Edits save after a 400 ms pause, and everything saves when the app goes to the background. On start the app calls `navigator.storage.persist()`.
+- **Migration:** `migrate(db)` runs on every load and on every restored backup. It applies `STEPS[v]` until `v === SCHEMA`, then fills any missing fields with defaults. It never removes data and leaves newer versions alone. When it upgrades, `load()` keeps the old text in `discpal.v1.before-v<N>`. Text that can't be read at all is kept in `discpal.v1.unreadable` instead of being overwritten.
+- **Backup reminder:** `roundsSinceBackup(db)` counts course-days with saved voice notes since `max(backup.last, backup.snooze)`. At 5 or more, the home screen shows a reminder.
 - **Rendering:** each view function (`viewHome`, `viewCourse`, `viewLayout`, `viewHole`, `viewBag`, `viewSettings`) builds HTML strings. Every user-supplied value passes through `esc()`.
 - **Actions:** one click listener sends `[data-act]` elements to the `ACT` map. Bottom sheets come from `openSheet()` and `form()`.
 - **Voice pipeline:** `startListening()` (one utterance per tap; "Add more" appends) → `review()` → `parse()` → editable review sheet → save appends to hole fields and adds a history entry.
@@ -40,12 +43,15 @@ PRODUCT.md  ARCHITECTURE.md  BRAND.md  ROADMAP.md  CLAUDE.md  README.md
   - **Sorting into fields:** `splitClauses` breaks the note before cue words, because Android transcripts often have no punctuation. Each piece then goes to OB, landing zones, trouble or notes by keyword.
 - **Theme:** CSS custom properties. Light is the default; dark comes from `prefers-color-scheme` or `data-theme` on `<html>` (`db.theme`).
 
-## Data schema (`discpal.v1`)
+## Data schema (key `discpal.v1`)
+
+To change the shape: bump `SCHEMA`, add `STEPS[old]` that upgrades `old` to `old + 1`, add a test in `tests/storage.test.js` that loads real data of the old shape, and update this block. Never edit or remove an old step.
 ```js
 {
-  v: 1,
+  v: 2,                            // SCHEMA; migrate(db) upgrades older data
   player: "",                      // display name
   theme: "auto" | "light" | "dark",
+  backup: { last, snooze },        // ms timestamps: last backup saved, last "Later" on the reminder (v2)
   bag: [{ name, note }],
   courses: [{
     id, name, area, q,             // q = Google Maps search text
@@ -72,18 +78,21 @@ PRODUCT.md  ARCHITECTURE.md  BRAND.md  ROADMAP.md  CLAUDE.md  README.md
 | Dec 2026 | Rule-based parser, review before save | Predictable and offline. The player always confirms, so parser mistakes are cheap. |
 | Dec 2026 | Network-first service worker | Updates show up right away when online; the cached copy is the offline fallback. |
 | Dec 2026 | Light/dark from brand tokens, auto by default | Brand kit defines both; outdoor use favors light, night or wooded use favors dark. |
+| Dec 2026 | Keep the storage key `discpal.v1`; version the data with `v` and `migrate(db)` | Renaming the key would strand notes. One migrate path handles both saved data and restored backups. |
+| Dec 2026 | Backup reminder every 5 rounds (a round is a course on a day with a saved note) | No round concept in the data yet; voice notes are the best sign someone played. "Later" waits another 5. |
+| Dec 2026 | Tests run the real code from `index.html` with Node's built-in runner | No copies to drift and no dependencies. `tests/app.js` loads sections by their `/* ---------- name ---------- */` markers, so keep those markers. |
 
 ## Known limits and review items
 1. **Notes are tied to the web address.** localStorage belongs to one exact address. Moving to a custom domain later strands existing notes unless players export and import. **Decide the final address before real use.**
-2. **No schema migration yet.** `v: 1` is stored but nothing upgrades it. Add `migrate(db)` before the first schema change.
-3. **localStorage limits.** About 5 MB, synchronous, and the browser can clear it. Fine for text. Move to IndexedDB before adding maps, GPS tracks or photos. Call `navigator.storage.persist()`.
+2. **Migration covers localStorage only.** `migrate(db)` handles saved data and backups. Moving to IndexedDB will need its own one-time copy step.
+3. **localStorage limits.** About 5 MB, synchronous, and the browser can clear it. Fine for text. Move to IndexedDB before adding maps, GPS tracks or photos. `navigator.storage.persist()` is requested; Chrome grants it silently (installed apps usually get it).
 4. **Single-file growth.** About 480 lines now. Split into ES modules (still no build step) when adding maps or sync.
 5. **Voice needs signal.** Chrome's recognition runs online. The fallback is typing or the keyboard mic.
 6. **Inter isn't cached offline.** The service worker skips other sites' files, so offline use falls back to the system font. That's acceptable.
-7. **No automated tests.** The parser should get unit tests first (Node's built-in test runner, no dependencies).
+7. **Tests cover the parser and storage only.** Run `node --test` from the repo folder (Node 18 or newer). Views and the voice flow are still checked by hand.
 
 ## Security notes
 - No backend, no accounts, no secrets in the repo (the repo is public).
 - All user text reaches the page through `esc()`. Keep it that way, and never insert user text into HTML without it.
-- Imported backups are checked for a `courses` array, and the player confirms before replacing data.
+- Imported backups go through `migrate(db)` (which rejects anything without a `courses` array), and the player confirms before replacing data.
 - Adding sync means adding sign-in and per-user access rules (for example Supabase row-level security). Review that before building it.

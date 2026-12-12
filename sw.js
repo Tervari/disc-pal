@@ -1,5 +1,5 @@
 // Disc Pal offline cache: network first, falls back to cache with no signal.
-const CACHE = 'disc-pal-v4';
+const CACHE = 'disc-pal-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './brand/disc-pal-logo.svg', './brand/disc-pal-logo-dark.svg', './brand/disc-pal-symbol.svg', './brand/disc-pal-app-icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

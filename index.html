@@ -110,6 +110,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--primary-
 .panel{width:100%;max-width:680px;max-height:92vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));animation:up .18s ease-out}
 .panel h2{margin:0 0 6px;font-size:20px}
 @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+.nudge{background:var(--card);border:1.5px solid var(--primary-line);border-left:6px solid var(--dp-lime);border-radius:var(--dp-radius);padding:14px;margin:0 0 16px}
+.nudge b{display:block;font-size:17px}
+.nudge p{margin:4px 0 0;color:var(--muted)}
+.nudge .btn{flex:1}
 .quote{background:var(--card);border-left:4px solid var(--dp-lime);border-radius:8px;padding:10px 12px;margin:8px 0;font-style:italic}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .check{display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:500;margin-top:16px}
@@ -146,8 +150,65 @@ const SEED=[
   {name:'Robert Cardinal (The Hangar)',area:'Tuscaloosa County',q:'Robert Cardinal Airport Recreation Area disc golf Tuscaloosa AL'},
   {name:'Palmore Park',area:'Tuscaloosa County',q:'Palmore Park disc golf Tuscaloosa County AL'}
 ];
-const fresh=()=>({v:1,player:'',bag:[],courses:SEED.map(c=>({id:uid(),...c,layouts:[]}))});
-function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+const SCHEMA=2; // version of the saved data shape. The KEY stays 'discpal.v1' forever; this number moves instead.
+const fresh=()=>({v:SCHEMA,player:'',theme:'auto',bag:[],backup:{last:0,snooze:0},courses:SEED.map(c=>({id:uid(),...c,layouts:[]}))});
+
+/* migrate(db): bring saved data (or a restored backup) up to SCHEMA.
+   For a schema change: bump SCHEMA and add STEPS[old] that upgrades old → old+1. Never edit or remove an old step. */
+const STEPS={
+  1:d=>{d.backup={last:0,snooze:0}} // v1 → v2: backup reminder
+};
+const HOLE_FIELDS=['par','dist','pos','disc','line','ob','landing','hazards','notes'];
+function migrate(d){
+  if(!d||typeof d!=='object'||!Array.isArray(d.courses))return null;
+  let v=Math.max(1,Math.floor(+d.v)||1);
+  while(v<SCHEMA){STEPS[v](d);d.v=++v}
+  // Repair missing pieces so old or hand-edited data can't crash the app. Never drops anything.
+  if(!Array.isArray(d.bag))d.bag=[];
+  if(typeof d.player!=='string')d.player='';
+  if(!d.backup||typeof d.backup!=='object')d.backup={last:0,snooze:0};
+  d.backup.last=+d.backup.last||0;d.backup.snooze=+d.backup.snooze||0;
+  d.courses=d.courses.filter(c=>c&&typeof c==='object');
+  for(const c of d.courses){
+    if(!c.id)c.id=uid();
+    if(!Array.isArray(c.layouts))c.layouts=[];
+    c.layouts=c.layouts.filter(l=>l&&typeof l==='object');
+    for(const l of c.layouts){
+      if(!l.id)l.id=uid();
+      if(!Array.isArray(l.holes))l.holes=[];
+      l.holes.forEach((h,i)=>{
+        if(!h||typeof h!=='object')h=l.holes[i]={};
+        h.n=i+1;HOLE_FIELDS.forEach(k=>{if(h[k]==null)h[k]='';else if(typeof h[k]!=='string')h[k]=String(h[k])});
+        if(!Array.isArray(h.log))h.log=[];
+      });
+    }
+  }
+  return d;
+}
+
+/* Backup reminder: a "round" is a course played on a day, counted from saved voice notes. */
+function roundsSinceBackup(d){
+  const since=Math.max(d.backup.last,d.backup.snooze),seen=new Set();
+  for(const c of d.courses)for(const l of c.layouts)for(const h of l.holes)for(const e of h.log)
+    if(e.t>since)seen.add(c.id+'|'+new Date(e.t).toDateString());
+  return seen.size;
+}
+const BACKUP_EVERY=5;
+function load(){
+  let r=null;
+  try{r=localStorage.getItem(KEY)}catch(e){return null}
+  if(!r)return null;
+  let d=null;
+  try{d=JSON.parse(r)}catch(e){}
+  const was=d&&+d.v||1,m=migrate(d);
+  if(!m){
+    // Unreadable: keep the raw text so starting fresh never wipes it (Backup can't, but a future fix could recover it).
+    try{if(!localStorage.getItem(KEY+'.unreadable'))localStorage.setItem(KEY+'.unreadable',r)}catch(e){}
+    return null;
+  }
+  if(was<SCHEMA){try{localStorage.setItem(KEY+'.before-v'+SCHEMA,r)}catch(e){}} // one copy from before the upgrade
+  return m;
+}
 let db=load()||fresh();
 let storageOK=true,saveT=0;
 function save(){
@@ -157,6 +218,11 @@ function save(){
 }
 save();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// Ask the browser not to clear our storage when space runs low. Chrome decides silently (installed apps usually get it).
+let persisted=null;
+if(navigator.storage&&navigator.storage.persist){
+  navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{persisted=p}).catch(()=>{});
+}
 
 const newHole=n=>({n,par:'',dist:'',pos:'',disc:'',line:'',ob:'',landing:'',hazards:'',notes:'',log:[]});
 const newLayout=(name,count)=>({id:uid(),name,active:false,updated:Date.now(),holes:Array.from({length:count},(_,i)=>newHole(i+1))});
@@ -297,7 +363,10 @@ function applyTheme(){const t=db.theme;if(t==='light'||t==='dark')document.docum
 applyTheme();
 function viewHome(){
   header('Disc Pal','',`<a class="icon" href="#/bag" aria-label="My bag">${ICON.bag}</a><a class="icon" href="#/settings" aria-label="Settings">${ICON.gear}</a>`);
+  const r=roundsSinceBackup(db);
   app.innerHTML=`<h2 class="tagline">Your pocket caddie.</h2><p class="sub">${db.player?esc(db.player)+"'s course notes":'Your personal course notes'}</p>
+  ${r>=BACKUP_EVERY?`<div class="nudge" role="status"><b>Time for a backup</b><p>You've played ${r} rounds since your last backup. Your notes live only on this phone, so save a copy somewhere safe.</p>
+    <div class="btns"><button class="btn" data-act="exportData">Save backup</button><button class="btn ghost" data-act="snoozeBackup">Later</button></div></div>`:''}
   <div class="list">${db.courses.map(c=>{
     const a=c.layouts.find(l=>l.active)||c.layouts[0];
     const n=c.layouts.reduce((s,l)=>s+l.holes.filter(hasNotes).length,0);
@@ -355,6 +424,7 @@ function viewSettings(){
   <p class="hint">Auto follows your phone's light or dark mode.</p>
   <h3>Backup</h3>
   <p class="hint">Your notes live only on this phone. Save a backup now and then, or to move your notes to a new phone.</p>
+  <p class="hint"><b>${db.backup.last?'Last backup: '+fmtDate(db.backup.last)+'.':'No backup saved yet.'}</b>${persisted===true?' Chrome is set to keep your notes even when the phone runs low on space.':persisted===false?' Chrome may clear notes if the phone runs low on space. Adding Disc Pal to your home screen helps.':''}</p>
   <button class="btn" data-act="exportData">Save backup file</button>
   <button class="btn ghost" data-act="importData">Restore from backup</button>
   <input type="file" id="imp" accept="application/json,.json" hidden>
@@ -365,8 +435,8 @@ function viewSettings(){
   $('#pn').oninput=e=>{db.player=e.target.value.trim();clearTimeout(saveT);saveT=setTimeout(save,400)};
   $('#imp').onchange=e=>{
     const f=e.target.files[0];if(!f)return;const r=new FileReader();
-    r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.courses))throw 0;
-      if(confirm('Replace everything on this phone with this backup?')){db=d;db.bag=db.bag||[];save();applyTheme();toast('Backup restored');location.hash='#/'}}
+    r.onload=()=>{try{const d=migrate(JSON.parse(r.result));if(!d)throw 0;
+      if(confirm('Replace everything on this phone with this backup?')){db=d;save();applyTheme();toast('Backup restored');location.hash='#/'}}
       catch(err){toast("That file isn't a Disc Pal backup.")}};
     r.readAsText(f);
   };
@@ -450,9 +520,11 @@ const ACT={
   addDisc:()=>{const name=$('#nd').value.trim();if(!name){toast('Type a disc name');return}
     db.bag.push({name,note:$('#ndn').value.trim()});save();refreshDatalist();render()},
   delDisc:d=>{db.bag.splice(+d.i,1);save();refreshDatalist();render()},
-  exportData:()=>{save();const a=document.createElement('a');
+  exportData:()=>{db.backup.last=Date.now();save();const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
-    a.download=`disc-pal-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove()},
+    a.download=`disc-pal-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);render();toast('Backup saved to your downloads')},
+  snoozeBackup:()=>{db.backup.snooze=Date.now();save();render()},
   importData:()=>$('#imp').click(),
   resetAll:()=>{if(confirm('Erase every course note on this phone? This cannot be undone.')&&confirm('Really erase everything?')){db=fresh();save();applyTheme();location.hash='#/';render()}}
 };
